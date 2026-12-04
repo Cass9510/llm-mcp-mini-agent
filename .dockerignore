@@ -1,0 +1,8 @@
+# Nada de esto entra en la imagen: la clave, el entorno virtual local,
+# cachés, ni el workflow de CI (eso corre en GitHub, no en la imagen).
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+.git/
+.github/

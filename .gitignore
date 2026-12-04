@@ -1,0 +1,15 @@
+#Variables privadas
+.env
+#Entorno virtual
+.venv/
+#Python
+__pycache__/
+#Pruebas
+.pytest_cache/
+
+#Archivos compilados
+*.pyc
+*.pyo
+
+#Otros entornos virtuales
+.venv*/
