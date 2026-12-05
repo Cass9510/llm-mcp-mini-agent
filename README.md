@@ -68,11 +68,9 @@ LLM Response
 ### 1. Clone the repository
 
 ```powershell
-git clone https://github.com/YOUR_USERNAME/llm-mcp-mini-agent.git
+git clone https://github.com/Cass9510/llm-mcp-mini-agent.git
 cd llm-mcp-mini-agent
 ```
-
-Replace `YOUR_USERNAME` with your GitHub username.
 
 ### 2. Create a virtual environment
 
