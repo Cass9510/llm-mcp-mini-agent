@@ -1,17 +1,21 @@
-"""Mini cliente LLM + MCP (ejercicio GFT / Alegra).
+"""Lightweight Python agent integrating an LLM with MCP tools.
 
-Flujo: pregunta -> LLM (OpenAI-compatible, p. ej. Groq) -> si pide una tool,
-decide() la clasifica -> solo lectura se ejecuta via MCP filesystem
-(@modelcontextprotocol/server-filesystem@2.0.1, limitado a ./datos-prueba);
-escritura/borrado/envio y tools desconocidas quedan en pending_human.
+Workflow:
+    User question -> OpenRouter LLM -> MCP tool selection
+    -> Permission check -> Tool execution or human review required.
 
-Uso:
-    cp .env.example .env   # pon LLM_API_KEY ahi (nunca en el codigo)
-    .venv/bin/python app.py "Lee nota.txt y dime que dice"
-    .venv/bin/python -m pytest tests -q
+The MCP filesystem server is restricted to ./datos-prueba.
+Read-only tools are executed automatically. Write operations,
+deletions, external actions, and unknown tools are blocked.
 
-Sin clave, falla con mensaje claro (ver require_api_key). Las 3 pruebas
-usan mock y decide(), sin gastar API real.
+Configuration:
+    Set LLM_API_KEY, LLM_BASE_URL, and LLM_MODEL in .env.
+
+Run:
+    python app.py "Read nota.txt and summarize its contents"
+
+Tests:
+    python -m pytest tests -q
 """
 import asyncio
 import json
@@ -38,8 +42,8 @@ BASE_DIR = Path(__file__).resolve().parent
 DATOS_DIR = BASE_DIR / "datos-prueba"
 MCP_PACKAGE = "@modelcontextprotocol/server-filesystem@2.0.1"
 
-DEFAULT_BASE_URL = "https://api.groq.com/openai/v1"
-DEFAULT_MODEL = "openai/gpt-oss-120b"
+DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
+DEFAULT_MODEL = "openrouter/free"
 
 
 def load_dotenv(path: Path | None = None) -> None:

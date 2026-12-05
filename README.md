@@ -1,45 +1,240 @@
-# llm-mcp-mini
 
-Mini-agente en Python que responde preguntas leyendo archivos con un LLM y
-un servidor MCP, con control de permisos: solo lectura automática, todo lo
-demás con revisión humana.
+# LLM MCP Mini Agent
 
-## Cómo correrlo
-Requisitos: Python 3.12 y Node.js con `npx` (para el servidor MCP).
-Opcional: Docker para correrlo contenerizado (ver `Dockerfile`).
-1. `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`
-2. `cp .env.example .env` y pon tu clave en `.env` (nunca la subas a git; `.env` ya está en `.gitignore`). Por defecto usa Groq sin tarjeta: `LLM_BASE_URL=https://api.groq.com/openai/v1`, `LLM_MODEL=openai/gpt-oss-120b`. Cambia esas dos líneas si usas Gemini u OpenRouter.
-3. `.venv/bin/python app.py "Lee nota.txt y dime qué dice"` — pregunta, LLM, tool MCP de solo lectura sobre `./datos-prueba/`, respuesta.
-4. `.venv/bin/python -m pytest tests -q` — las 3 pruebas usan mock, sin gastar API real.
+A lightweight Python agent that connects Large Language Models (LLMs) with Model Context Protocol (MCP) tools to interact with local files through controlled tool execution.
 
-Requiere Node/npx para el servidor MCP (`@modelcontextprotocol/server-filesystem@2.0.1`, fijado en `app.py`, limitado a `./datos-prueba`). Sin clave, `app.py` falla con mensaje claro.
+The project integrates **OpenRouter** as the LLM provider and an MCP filesystem server to read and analyze files from a restricted directory.
 
-## Permisos y criterio de autonomía
-- El agente actúa solo en: lecturas y listados de solo lectura (`read_file`, `read_text_file`, `list_directory`, `list_directory_with_sizes`, `directory_tree`, `search_files`, `get_file_info`, `list_allowed_directories`; `list_dir` se conserva como alias).
-- Requiere revisión humana en: escrituras, borrados y envíos (`write_file`, `edit_file`, `create_directory`, `move_file`, `delete_file`, `send_message`), y cualquier tool desconocida — por defecto se desconfía.
-- Por qué: las tools de solo lectura son reversibles y de bajo impacto; las de efecto externo no lo son.
-- Implementado en `app.py: decide()` (verificado por `tests/test_app.py`), aplicado a cada tool que pide el modelo antes de ejecutarla vía MCP. El servidor además está limitado por argumento a `./datos-prueba`.
+## Features
 
-## Evaluación de respuestas
-- Comprobación: comparar la respuesta del agente contra el contenido real de `datos-prueba/nota.txt` (respuesta conocida).
-- Caso en que el modelo se equivoca y cómo detectarlo: pedir un archivo que no existe. El modelo puede inventar contenido en vez de reportar el error; se detecta porque la tool MCP devuelve error y la respuesta no coincide con ningún archivo real — el agente debe decir que no existe, no fabricar. Corre este caso con tu clave y anota aquí qué respondió el modelo.
+- **LLM integration:** Connects to OpenRouter through an OpenAI-compatible API.
+- **MCP integration:** Uses the Model Context Protocol to communicate with a filesystem server.
+- **Controlled tool execution:** Automatically executes approved read-only operations.
+- **Permission control:** Blocks write operations, deletions, external actions, and unknown tools.
+- **Restricted filesystem access:** Limits the MCP server to `datos-prueba/`.
+- **Automated testing:** Includes pytest tests that run without an API key or live LLM requests.
 
-## Estado verificado
-- `pytest`: 3 passed (sin gastar API real).
-- Servidor MCP filesystem `@2.0.1`: verificado en vivo listando tools y leyendo `nota.txt` vía stdio.
-- Pendiente: crear la clave de Groq (o el proveedor que elijas), ponerla en `.env`, correr el paso 3 con una pregunta real y completar arriba el caso del modelo que se equivoca con lo que realmente responda.
+## Architecture
 
-## Docker (opcional)
-`Dockerfile` conteneriza el agente (Python 3.12 + Node 20 para `npx`).
-La clave no va en la imagen: se pasa al correr con `--env-file .env`.
-```bash
-docker build -t llm-mcp-mini .
-docker run --rm --env-file .env llm-mcp-mini
-docker run --rm llm-mcp-mini python -m pytest tests -q
+The agent follows this workflow:
+
+```text
+User Question
+     |
+     v
+OpenRouter LLM
+     |
+     v
+MCP Tool Selection
+     |
+     v
+Permission Check (decide)
+     |
+     +----------------------+
+     |                      |
+     v                      v
+Read-only Tool         Restricted Tool
+     |                      |
+     v                      v
+Execute via MCP         Pending Human Review
+     |
+     v
+Tool Result
+     |
+     v
+LLM Response
 ```
-Nota: el build con Docker no está verificado en el entorno donde se
-escribió (Docker no instalado ahí): corre el build en tu máquina antes de
-afirmar que la imagen funciona, y antes de poner Docker en el CV.
 
-## Qué haría en producción
-- Logging de cada tool llamada y su decisión, límites de rondas/tools por petición, timeouts y reintentos con backoff, y revisión humana obligatoria antes de cualquier efecto externo.
+## Technologies
+
+- Python
+- OpenRouter API
+- Model Context Protocol (MCP)
+- Node.js and npx
+- Requests
+- Pytest
+- Git and GitHub Actions
+- Docker (optional, not yet validated)
+
+## Requirements
+
+- Python 3.12 or later (locally tested with Python 3.15.2).
+- Node.js and npm/npx.
+- An OpenRouter API key.
+- Git (for version control).
+
+## Installation (Windows PowerShell)
+
+### 1. Clone the repository
+
+```powershell
+git clone https://github.com/YOUR_USERNAME/llm-mcp-mini-agent.git
+cd llm-mcp-mini-agent
+```
+
+Replace `YOUR_USERNAME` with your GitHub username.
+
+### 2. Create a virtual environment
+
+```powershell
+python -m venv .venv
+```
+
+### 3. Activate the environment
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+### 4. Install dependencies
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+### 5. Configure OpenRouter
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Edit `.env` and configure:
+
+```env
+LLM_API_KEY=your_openrouter_api_key
+LLM_BASE_URL=https://openrouter.ai/api/v1
+LLM_MODEL=openrouter/free
+```
+
+**Security:** Never commit or publish `.env`. It is excluded through `.gitignore`.
+
+## Usage
+
+Run the agent:
+
+```powershell
+python app.py "Read nota.txt and tell me what it says"
+```
+
+The agent sends the question to OpenRouter. If the model requests an MCP tool, the application checks its permissions before execution.
+
+The filesystem server is restricted to:
+
+```text
+datos-prueba/
+```
+
+The first execution may download the MCP filesystem server through `npx`.
+
+## Tool Permissions
+
+### Automatically allowed
+
+Read-only operations:
+
+- `read_file`
+- `read_text_file`
+- `read_media_file`
+- `read_multiple_files`
+- `list_directory`
+- `list_directory_with_sizes`
+- `directory_tree`
+- `search_files`
+- `get_file_info`
+- `list_allowed_directories`
+
+`list_dir` is retained as a compatibility alias.
+
+### Restricted operations
+
+The following operations are not executed automatically:
+
+- `write_file`
+- `edit_file`
+- `create_directory`
+- `move_file`
+- `delete_file`
+- `send_message`
+- Any unknown tool.
+
+Restricted operations are flagged as `pending_human` and are not executed. The current implementation does not provide an interactive approval interface.
+
+## Running Tests
+
+Execute:
+
+```powershell
+python -m pytest tests -q
+```
+
+The tests verify:
+
+- API key validation.
+- Read-only tool permissions.
+- Restricted and unknown tool permissions.
+
+The automated tests use mocks and do not require an OpenRouter API key or a live MCP server.
+
+## Docker (Optional)
+
+A Dockerfile is included with Python 3.12 and Node.js 20.
+
+Build the image:
+
+```powershell
+docker build -t llm-mcp-mini-agent .
+```
+
+Run the container:
+
+```powershell
+docker run --rm --env-file .env llm-mcp-mini-agent
+```
+
+**Note:** Docker build and runtime have not yet been validated.
+
+The API key must be supplied at runtime and must never be included in the Docker image.
+
+## Project Structure
+
+```text
+llm-mcp-mini-agent/
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+├── datos-prueba/
+│   └── nota.txt
+├── tests/
+│   └── test_app.py
+├── .dockerignore
+├── .env.example
+├── .gitignore
+├── Dockerfile
+├── LICENSE
+├── README.md
+├── app.py
+└── requirements.txt
+```
+
+## Security Considerations
+
+- API credentials are stored in environment variables.
+- `.env` is excluded from Git.
+- The MCP filesystem server is restricted to a dedicated sample-data directory.
+- Write, delete, external-action, and unknown tools are not automatically executed.
+- Docker build contexts exclude local secrets through `.dockerignore`.
+
+This is a learning and demonstration project, not a production-ready autonomous agent.
+
+## Future Improvements
+
+- Interactive human approval for restricted tool execution.
+- Improved logging and execution monitoring.
+- Request timeouts and retry strategies.
+- Additional automated tests.
+- Docker build and runtime validation.
+- Support for additional MCP servers and tools.
+
+## License
+
+See the [LICENSE](LICENSE) file.
